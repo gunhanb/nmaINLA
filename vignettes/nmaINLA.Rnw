@@ -141,7 +141,7 @@ fit.Stroke.CONS.MREG.INLA <- nma_inla(StrokedatINLA.mreg, likelihood = "binomial
 
 }
 @
-Firstly, \pkg{R-INLA} package should be installed. We recommend the testing version of \pkg{R-INLA}. It can be downloaded from INLA website (\href{http://www.r-inla.org/}{http://www.r-inla.org/}). Or it can be installed (and loaded) with following commands:
+Firstly, \pkg{R-INLA} package should be installed. It is not on CRAN (see \href{https://www.r-inla.org/}{https://www.r-inla.org/}). The stable version can be installed and loaded with the following commands:
 
 <<InstallINLA, echo=TRUE, eval=FALSE>>=
 install.packages("INLA", repos=c(getOption("repos"),
@@ -228,7 +228,7 @@ plot(d12.inla, type = "l", xlab = expression(paste(d[12])), ylab = " ")
 <<NMAtau, echo=TRUE, eval=FALSE>>=
 log.prec.het <- fit.consistency$internal.marginals.hyperpar$`Log precision for het`
 tau2.inla <- inla.tmarginal(function(x) 1/exp(x), log.prec.het, n = 20000)
-plot(tau2.inla, type = "l", xlab = expression(paste(tau)), ylab = " ")
+plot(tau2.inla, type = "l", xlab = expression(tau^2), ylab = " ")
 @
 
 \begin{figure}[htb]
@@ -241,7 +241,7 @@ d12.inla <- inla.smarginal(marginal = fit.consistency$marginals.fixed$d12)
 plot(d12.inla, type = "l", xlab = expression(paste(d[12])), ylab = " ", main = "A")
 log.prec.het <- fit.consistency$internal.marginals.hyperpar$`Log precision for het`
 tau2.inla <- inla.tmarginal(function(x) 1/exp(x), log.prec.het, n = 20000)
-plot(tau2.inla, type = "l", xlab = expression(paste(tau)), ylab = " ", main = "B")
+plot(tau2.inla, type = "l", xlab = expression(tau^2), ylab = " ", main = "B")
 }
 @
 \caption{Plot for the marginal posterior density of $d_{1,2}$ and $\tau^2$.}

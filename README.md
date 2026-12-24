@@ -5,27 +5,74 @@ nmaINLA R package
 [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/nmaINLA)](https://cranlogs.r-pkg.org/badges/grand-total/nmaINLA)
 
 
-`nmaINLA` is an R package for Network Meta-Analysis using INLA. It is the accompanying R package for our paper: Günhan BK, Friede T, Held L. A design‐by‐treatment interaction model for network meta‐analysis and meta‐regression with integrated nested Laplace approximations. Reserach Synthesis Methods. 2018;9:179–194. https://doi.org/10.1002/jrsm.1285.
+`nmaINLA` is an R package for network meta-analysis, network meta-regression and pairwise meta-analysis using integrated nested Laplace approximations (INLA). It is the accompanying R package for our paper:
+
+> Günhan BK, Friede T, Held L. A design-by-treatment interaction model for network meta-analysis and meta-regression with integrated nested Laplace approximations. *Research Synthesis Methods*. 2018;9:179-194. https://doi.org/10.1002/jrsm.1285
+
+The package is in maintenance mode: it is kept working with current versions of R and INLA, but no new features are planned.
 
 
-Building
---------
-The installation of R package 'INLA' is compulsory for successful usage. The 'INLA' package is not available on CRAN, and it can be obtained from <http://www.r-inla.org>. We recommend the testing version, which can be downloaded by running:
+Installation
+------------
+`nmaINLA` needs the R package `INLA`, which is not on CRAN. Install it from the [INLA](https://www.r-inla.org) repository:
 
-```{r, echo=TRUE, eval=FALSE}
-install.packages("INLA", repos=c(getOption("repos"), INLA="https://inla.r-inla-download.org/R/stable"), dep=TRUE)
+```r
+install.packages("INLA",
+                 repos = c(getOption("repos"),
+                           INLA = "https://inla.r-inla-download.org/R/stable"),
+                 dependencies = TRUE)
 ```
 
+Then install `nmaINLA` from CRAN:
 
-Stable version of `nmaINLA` package is available on CRAN. It can be installed as follows:
-
-```{r, echo=TRUE, eval=FALSE}
+```r
 install.packages("nmaINLA")
 ```
 
-For how to use the package, type
 
-```{r, echo=TRUE, eval=FALSE}
+Example
+-------
+A consistency model for the smoking cessation data:
+
+```r
+library(INLA)
+library(nmaINLA)
+
+# Smoking cessation data: one row per study
+data("Smokdat")
+
+# Convert to one row per arm
+SmokdatINLA <- create_INLA_dat(dat = Smokdat,
+                               armVars = c(treatment = "t", responders = "r",
+                                           sampleSize = "n"),
+                               nArmsVar = "na", design = "des")
+
+# Network plot
+plot_nma(s.id = study, t.id = treatment, data = SmokdatINLA)
+
+# Consistency model
+fit <- nma_inla(SmokdatINLA, likelihood = "binomial", type = "consistency",
+                tau.prior = "uniform", tau.par = c(0, 5))
+print(fit)
+```
+
+```
+Network meta-analysis using INLA
+Relative treatment effects
+     mean    sd 0.025quant 0.5quant 0.975quant
+d12 0.492 0.398     -0.280    0.486      1.298
+d13 0.840 0.236      0.393    0.833      1.329
+d14 1.099 0.433      0.271    1.089      1.986
+Heterogeneity stdev
+      mean 0.025quant   0.5quant 0.975quant 
+     0.838      0.546      0.814      1.267 
+```
+
+The relative treatment effects are log odds ratios compared to treatment 1. The last digits can differ slightly between versions of INLA.
+
+Use `type = "jackson"` for the design-by-treatment interaction model of the paper. For more examples, including network meta-regression, see
+
+```r
 vignette("nmaINLA")
 ```
 
@@ -42,7 +89,7 @@ License
 
     nmaINLA is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
+    the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
     nmaINLA is distributed in the hope that it will be useful,
