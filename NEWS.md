@@ -13,6 +13,10 @@
 * Bug fix: with `tau.prior = "half-normal"`, `meta_inla()` used the variance in
   `tau.par` as a precision. This changes the results of models with
   `type = "RE"`, unless the variance is 1.
+* Bug fix: for studies without events in the control arm, `create_INLA_dat_pair()`
+  added the patient of the continuity correction to the treatment arm instead of
+  the control arm. This changes the results of `meta_inla()` slightly for such
+  studies with `approach = "summary-level"`.
 * `create_INLA_dat()` now stops if the treatments are not coded 1, 2, ..., or if the
   treatment with the smallest code is not in the first arm of a study. Before, it
   returned wrong contrasts without a message.

@@ -10,7 +10,7 @@
 #' @param ntrt Number of subjects in treatment arm
 #' @param nctrl Number of subjects in control arm
 #' @param ptrt Number of events in treatment arm
-#' @param pctrl Number of events in treatment arm
+#' @param pctrl Number of events in control arm
 #' @param cov Optional argument to include a covariate in the model
 #' @return A list of two dataframe objects
 #' @examples
@@ -25,13 +25,13 @@ create_INLA_dat_pair <- function(ntrt, nctrl, ptrt, pctrl, cov = NULL) {
   N <- length(ptrt)
 
   # Dataset for summary-level meta-analysis: observed log odds ratios and precisions.
-  # Continuity correction in case of zero events; both corrections increase ntrt.
+  # Continuity correction in arms with zero events: 0.5 events and 1 patient more.
   zero.trt <- ptrt == 0
   zero.ctrl <- pctrl == 0
   r1 <- ifelse(zero.trt, 0.5, ptrt)
   r0 <- ifelse(zero.ctrl, 0.5, pctrl)
-  n1 <- ntrt + zero.trt + zero.ctrl
-  n0 <- nctrl
+  n1 <- ntrt + zero.trt
+  n0 <- nctrl + zero.ctrl
   data.cont <- data.frame(cbind(d = 1,
                                 Y = log((r1 * (n0 - r0)) / ((n1 - r1) * r0)),
                                 prec = 1 / (1 / r1 + 1 / (n1 - r1) + 1 / r0 + 1 / (n0 - r0)),

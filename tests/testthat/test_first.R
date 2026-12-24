@@ -22,6 +22,16 @@ test_that("create_INLA_dat_pair() prepares both datasets", {
   expect_equal(nrow(tb$data.arm), 2 * nrow(TBdat))
 })
 
+test_that("the continuity correction is applied to the arm without events", {
+  # 5/100 vs 0/50, 0/100 vs 5/50, 0/100 vs 0/50 and 5/100 vs 5/50
+  dat <- create_INLA_dat_pair(ntrt = rep(100, 4), nctrl = rep(50, 4),
+                              ptrt = c(5, 0, 0, 5), pctrl = c(0, 5, 0, 5))$data.cont
+  events <- cbind(c(5, 0.5, 0.5, 5), c(0.5, 5, 0.5, 5))
+  no.events <- cbind(c(95, 100.5, 100.5, 95), c(50.5, 45, 50.5, 45))
+  expect_equal(dat$Y, log(events[, 1] / no.events[, 1]) - log(events[, 2] / no.events[, 2]))
+  expect_equal(dat$prec, 1 / rowSums(1 / cbind(events, no.events)))
+})
+
 test_that("create_INLA_dat() prepares one row per arm", {
   expect_equal(nrow(smoking), sum(Smokdat$na))
   expect_equal(smoking$responders[1:3], c(9, 23, 10))

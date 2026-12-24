@@ -13,7 +13,7 @@ create_INLA_dat_pair(ntrt, nctrl, ptrt, pctrl, cov = NULL)
 
 \item{ptrt}{Number of events in treatment arm}
 
-\item{pctrl}{Number of events in treatment arm}
+\item{pctrl}{Number of events in control arm}
 
 \item{cov}{Optional argument to include a covariate in the model}
 }
