@@ -1,8 +1,8 @@
 Package: nmaINLA
 Type: Package
 Title: Network Meta-Analysis using Integrated Nested Laplace Approximations
-Version: 1.1.0.9000
-Date: 2021-07-18
+Version: 1.2.0
+Date: 2026-12-24
 Authors@R: c(person("Burak Kuersad", "Guenhan", email="burakgunhan@gmail.com", 
              role=c("aut", "cre"), comment = c(ORCID = "0000-0002-7454-8680")))
 Description: Performs network meta-analysis using integrated nested Laplace approximations ('INLA') 

@@ -1,85 +1,26 @@
----
-title: "cran-comments"
-output: html_document
----
-## Resubmission
-This is a resubmission. In this version I have replaced "http" with "https".
+# nmaINLA 1.2.0
 
+This is an update of a package that is on CRAN.
 
-## Resubmission
-This is a resubmission. In this version I have:
-
-* update the argument names basen on the INLA update.
-
-
-
-## New submission
-This is a new submission, since I missed the deadline. In this version I have:
-
-* fixed an issue regarding "if" statement following Kurt Hornik's email.
-
-* updated the description.
-
-## R CMD check results
-There is 1 NOTE:
-
-Possibly mis-spelled words in DESCRIPTION:
-    Friede (9:142)
-    Guenhan (9:123)
-
-These are author names.
+* It adds a prior that the developers of INLA recommend, and fixes several bugs
+  (see NEWS.md).
+* It fixes the NOTE in the CRAN checks of version 1.1.0: CITATION now uses
+  `bibentry()` and `c()` instead of `citEntry()` and `personList()`.
 
 ## Test environments
-* ubuntu (devel and release)
-* win-builder (devel and release)
-* local OS X install, R 3.6.3
 
-
-
-## Resubmission
-This is a resubmission. In this version I have:
-
-* change the INLA repository to https://inla.r-inla-download.org/R/stable/ 
-following Prof. Ripley's email.
-
-* update the citation.
-
-
-## Resubmission
-This is a resubmission. In this version I have:
-
-* Deleted "necessary usage of INLA" from the DESCRIPTION file
-and changed the version to 0.1.1
-
-* change the vignette so that INLA used only conditionally on its availability
-
-## Resubmission
-This is a resubmission. In this version I have:
-
-* Changed some wording in the DESCRIPTION file
-
-
-## Test environments
-* ubuntu 16.04, R 3.4.0
-* local OS X install, R 3.4.0
-* win-builder (devel and release)
+* local macOS (arm64), R 4.6.2, with INLA 26.8.22 and without INLA
+* GitHub Actions, Windows, R release, with INLA stable and testing
 
 ## R CMD check results
-There were no ERRORs or WARNINGs. 
 
-There was 1 NOTE:
+0 errors, 0 warnings, 2 notes. Both notes are about tools that are missing on the
+local machine (pandoc, and a recent version of HTML Tidy).
 
-* This is my first submission.
+INLA, in Suggests, is not in a mainstream repository. It is available from the
+repository in the field Additional_repositories, and the package uses it
+conditionally.
 
-* Suggests or Enhances not in mainstream repositories:
+## Reverse dependencies
 
-  INLA
-  
-Availability using Additional_repositories specification:
-
-  INLA   yes   http://www.math.ntnu.no/inla/R/testing
-
-The web address (with full url) is provided in the Description 
-of the package.
-
-
+There are no reverse dependencies.

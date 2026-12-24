@@ -1,4 +1,4 @@
-# nmaINLA (development version)
+# nmaINLA 1.2.0
 
 * `nma_inla()` and `meta_inla()` have a new option for the priors of the
   heterogeneity and inconsistency standard deviations: the penalised complexity

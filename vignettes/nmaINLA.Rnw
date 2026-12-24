@@ -205,6 +205,8 @@ fit.consistency <- nma_inla(SmokdatINLA, likelihood = "binomial",
                             tau.par = c(0, 5), type = "consistency")
 @
 
+This vignette uses the uniform priors of \citet{JRSM:JRSM1285} for the heterogeneity and inconsistency standard deviations. With current versions of \pkg{R-INLA}, a uniform prior can give wrong estimates of these parameters, so \fun{nma\_inla} gives a warning. For new analyses, we recommend the penalised complexity (PC) prior \citep{Simpson2017}, for example \texttt{tau.prior = "pc", tau.par = c(1, 0.1)}, which means $P(\tau > 1) = 0.1$.
+
 Note that only Normal prior is available for priors of fixed effects of the model (including baseline risks and basic parameters). A simple summary of the fitted model is given by \texttt{print} option:
 
 <<NMAprint, echo=FALSE, eval=TRUE, results=TRUE, message=FALSE, error=FALSE,warning=FALSE>>=
