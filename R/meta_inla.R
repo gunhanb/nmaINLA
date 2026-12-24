@@ -21,7 +21,7 @@
 #'   \item \code{var.par = c(u, l)}: \code{u} is lower bound and \code{l} is upper
 #'   bound when \code{var.prior = 'uniform'}
 #'   \item \code{var.par = c(m, v)}: \code{m} is mean and \code{v} is variance
-#'   when \code{var.prior = 'uniform'}
+#'   when \code{var.prior = 'half-normal'}
 #'   \item \code{var.par = c(u, alpha)}: the probability that the standard deviation is
 #'   larger than \code{u} is \code{alpha}, when \code{var.prior = 'pc'}, e.g. \code{c(1, 0.1)}
 #' }
@@ -72,12 +72,11 @@ meta_inla <- function(datINLA, fixed.par = c(0, 1000),
   arm.level <- approach == "arm-level"
 
   # Model formula. INLA finds het.prior in the environment of this function.
-  # The second value of tau.par is passed to INLA as a precision.
   if (type == "RE") {
     if (tau.prior == "uniform") warn_uniform()
     het.prior <- switch(tau.prior,
                         "uniform" = uniform_sd_prior(tau.par),
-                        "half-normal" = halfnormal_sd_prior(tau.par[1], tau.par[2]),
+                        "half-normal" = halfnormal_sd_prior(tau.par[1], 1 / tau.par[2]),
                         "pc" = pc_sd_prior(tau.par, "tau.par"))
   }
   inla.form <- stats::reformulate(

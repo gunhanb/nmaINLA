@@ -36,7 +36,7 @@ density for heterogenety stdev.
   \item \code{var.par = c(u, l)}: \code{u} is lower bound and \code{l} is upper
   bound when \code{var.prior = 'uniform'}
   \item \code{var.par = c(m, v)}: \code{m} is mean and \code{v} is variance
-  when \code{var.prior = 'uniform'}
+  when \code{var.prior = 'half-normal'}
   \item \code{var.par = c(u, alpha)}: the probability that the standard deviation is
   larger than \code{u} is \code{alpha}, when \code{var.prior = 'pc'}, e.g. \code{c(1, 0.1)}
 }}

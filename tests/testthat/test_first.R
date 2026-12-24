@@ -112,6 +112,15 @@ test_that("each standard deviation uses its own prior parameters", {
   expect_equal(sapply(fit$all.hyper$random, upper_bound), c(5, 3), tolerance = 0.01)
 })
 
+test_that("half-normal prior: tau.par holds the mean and the variance", {
+  skip_if_no_inla()
+  # Reference medians: computed on a grid of fixed tau, as for the PC prior below
+  for (prior in list(c(var = 0.25, median = 0.579), c(var = 0.01, median = 0.329))) {
+    fit <- meta_inla(tb, type = "RE", tau.prior = "half-normal", tau.par = c(0, prior[["var"]]))
+    expect_close(fit$tau[1, "0.5quant"], prior[["median"]])
+  }
+})
+
 test_that("PC prior", {
   skip_if_no_inla()
   # Reference medians: marginal likelihood of INLA on a grid of fixed tau and
