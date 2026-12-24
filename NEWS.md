@@ -17,6 +17,11 @@
   added the patient of the continuity correction to the treatment arm instead of
   the control arm. This changes the results of `meta_inla()` slightly for such
   studies with `approach = "summary-level"`.
+* Bug fix: the quantiles of the heterogeneity and inconsistency standard
+  deviations were calculated from precisions rounded to three digits. They change
+  noticeably only for large standard deviations.
+* Bug fix: with half-normal priors, the elements `tau.par` and `kappa.par` of an
+  `nma_inla` object contain the variance given by the user, not its inverse.
 * `create_INLA_dat()` now stops if the treatments are not coded 1, 2, ..., or if the
   treatment with the smallest code is not in the first arm of a study. Before, it
   returned wrong contrasts without a message.

@@ -87,9 +87,9 @@ known_variance <- function() {
 summary_sd <- function(fit, term) {
   name <- paste("Precision for", term)
   marginal <- fit$marginals.hyperpar[[name]]
-  # Quantiles of the precision, rounded as in INLA's summary(). The order is
-  # reversed because the standard deviation decreases with the precision.
-  prec <- round(as.numeric(fit$summary.hyperpar[name, 3:5]), 3)
+  # Quantiles of the precision. The order is reversed because the standard
+  # deviation decreases with the precision.
+  prec <- as.numeric(fit$summary.hyperpar[name, 3:5])
   c(mean = INLA::inla.emarginal(function(x) 1 / sqrt(x), marginal),
     stats::setNames(rev(sqrt(1 / prec)), c("0.025quant", "0.5quant", "0.975quant")))
 }

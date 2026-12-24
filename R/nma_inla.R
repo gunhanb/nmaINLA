@@ -108,22 +108,16 @@ nma_inla <- function(datINLA, likelihood = NULL, fixed.par = c(0, 1000), tau.pri
   if ("uniform" %in% c(het = tau.prior, inc = kappa.prior)[random]) {
     warn_uniform()
   }
-  if (length(random) > 0 && tau.prior == "half-normal") {
-    tau.par[2] <- 1 / tau.par[2]
-  }
-  if (type == "jackson" && kappa.prior == "half-normal") {
-    kappa.par[2] <- 1 / kappa.par[2]
-  }
   if ("het" %in% random) {
     het.prior <- switch(tau.prior,
                         "uniform" = uniform_sd_prior(tau.par),
-                        "half-normal" = halfnormal_sd_prior(tau.par[1], tau.par[2]),
+                        "half-normal" = halfnormal_sd_prior(tau.par[1], 1 / tau.par[2]),
                         "pc" = pc_sd_prior(tau.par, "tau.par"))
   }
   if ("inc" %in% random) {
     inc.prior <- switch(kappa.prior,
                         "uniform" = uniform_sd_prior(kappa.par),
-                        "half-normal" = halfnormal_sd_prior(kappa.par[1], kappa.par[2]),
+                        "half-normal" = halfnormal_sd_prior(kappa.par[1], 1 / kappa.par[2]),
                         "pc" = pc_sd_prior(kappa.par, "kappa.par"))
   }
 

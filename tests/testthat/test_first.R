@@ -83,6 +83,9 @@ test_that("network meta-analysis: smoking cessation data", {
   expect_close(jackson$d_params[, "mean"], c(0.559, 0.901, 1.177))
   expect_close(jackson$hyperpar[, "mean"], c(0.812, 0.377))
   expect_output(print(jackson), "Inconsistency stdev")
+  # the result contains the prior parameters as given
+  expect_equal(jackson$tau.par, c(0, 1))
+  expect_equal(jackson$kappa.par, c(0, 0.5))
 })
 
 test_that("network meta-analysis: continuous and rate data", {
@@ -98,6 +101,18 @@ test_that("network meta-analysis: continuous and rate data", {
   fit <- suppressWarnings(nma_inla(fat, likelihood = "poisson"))
   expect_close(fit$d_params[, "mean"], -0.015)
   expect_close(fit$hyperpar[1, "mean"], 0.132)
+})
+
+test_that("large standard deviations are not affected by rounding", {
+  skip_if_no_inla()
+  dat <- Diabetesdat
+  columns <- grep("^(y|se)[0-9]$", names(dat))
+  dat[columns] <- 100 * dat[columns]
+  dat <- create_INLA_dat(dat, armVars = c(treatment = "t", mean = "y", std.err = "se"))
+  fit <- nma_inla(dat, likelihood = "normal", fixed.par = c(0, 1e7),
+                  tau.prior = "pc", tau.par = c(100, 0.1))
+  expect_equal(unname(fit$hyperpar[1, -1]),
+               rev(1 / sqrt(as.numeric(fit$summary.hyperpar[1, 3:5]))))
 })
 
 test_that("network meta-regression: stroke data", {
