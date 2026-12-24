@@ -6,7 +6,11 @@
   The developers of INLA recommend it instead of a bounded uniform prior.
 * The uniform prior now gives a warning, because it can lead to wrong estimates
   with current versions of INLA. It is still the default.
-* Existing code runs as before and gives the same results.
+* Bug fix: with `kappa.prior = "uniform"`, `nma_inla()` ignored `kappa.par` and
+  used `tau.par` for the inconsistency standard deviation. This changes the
+  results of models with `type = "jackson"` if the two arguments differ, also if
+  only `tau.par` was given and `kappa.par` was left at its default `c(0, 5)`.
+* Apart from this, existing code runs as before and gives the same results.
 * The internals of `nma_inla()`, `meta_inla()`, `create_INLA_dat()` and
   `create_INLA_dat_pair()` were simplified, and shared code was moved to helper
   functions.

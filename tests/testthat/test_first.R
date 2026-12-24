@@ -98,6 +98,20 @@ test_that("pairwise meta-analysis: TB data", {
   expect_output(print(mreg), "Meta regression")
 })
 
+test_that("each standard deviation uses its own prior parameters", {
+  skip_if_no_inla()
+  fit <- suppressWarnings(nma_inla(smoking, likelihood = "binomial", type = "jackson",
+                                   tau.par = c(0, 5), kappa.par = c(0, 3)))
+  # Upper bound of the uniform prior that INLA used. The prior is stored as
+  # "table: <log-precisions> <log-densities>".
+  upper_bound <- function(term) {
+    values <- scan(text = sub("table:", "", term$hyper$theta$prior), quiet = TRUE)
+    values <- matrix(values, ncol = 2)
+    max(exp(-values[values[, 2] > -700, 1] / 2))
+  }
+  expect_equal(sapply(fit$all.hyper$random, upper_bound), c(5, 3), tolerance = 0.01)
+})
+
 test_that("PC prior", {
   skip_if_no_inla()
   # Reference medians: marginal likelihood of INLA on a grid of fixed tau and

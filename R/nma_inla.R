@@ -104,11 +104,7 @@ nma_inla <- function(datINLA, likelihood = NULL, fixed.par = c(0, 1000), tau.pri
   random <- c(consistency = "het", jackson = "het", jackson = "inc")
   random <- unname(random[names(random) == type])
 
-  # Priors. The uniform prior of both standard deviations uses tau.par, unless
-  # tau.par holds the parameters of a PC prior.
-  if ("uniform" %in% c(tau.prior, kappa.prior)) {
-    uniform.prior <- uniform_sd_prior(if (tau.prior == "pc") kappa.par else tau.par)
-  }
+  # Priors
   if ("uniform" %in% c(het = tau.prior, inc = kappa.prior)[random]) {
     warn_uniform()
   }
@@ -120,13 +116,13 @@ nma_inla <- function(datINLA, likelihood = NULL, fixed.par = c(0, 1000), tau.pri
   }
   if ("het" %in% random) {
     het.prior <- switch(tau.prior,
-                        "uniform" = uniform.prior,
+                        "uniform" = uniform_sd_prior(tau.par),
                         "half-normal" = halfnormal_sd_prior(tau.par[1], tau.par[2]),
                         "pc" = pc_sd_prior(tau.par, "tau.par"))
   }
   if ("inc" %in% random) {
     inc.prior <- switch(kappa.prior,
-                        "uniform" = uniform.prior,
+                        "uniform" = uniform_sd_prior(kappa.par),
                         "half-normal" = halfnormal_sd_prior(kappa.par[1], kappa.par[2]),
                         "pc" = pc_sd_prior(kappa.par, "kappa.par"))
   }
