@@ -13,7 +13,8 @@ create_INLA_dat(
 )
 }
 \arguments{
-\item{dat}{Data in one-study-per-row format.}
+\item{dat}{Data in one-study-per-row format. Treatments must be coded 1, 2, ..., without
+gaps, and the treatment with the smallest code must be in the first arm of each study.}
 
 \item{armVars}{Vector of per-arm variables
 The name of each component will be the column name in the resulting dataset.}

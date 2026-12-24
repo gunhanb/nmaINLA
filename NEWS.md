@@ -13,6 +13,9 @@
 * Bug fix: with `tau.prior = "half-normal"`, `meta_inla()` used the variance in
   `tau.par` as a precision. This changes the results of models with
   `type = "RE"`, unless the variance is 1.
+* `create_INLA_dat()` now stops if the treatments are not coded 1, 2, ..., or if the
+  treatment with the smallest code is not in the first arm of a study. Before, it
+  returned wrong contrasts without a message.
 * Apart from these bug fixes, existing code runs as before and gives the same results.
 * The internals of `nma_inla()`, `meta_inla()`, `create_INLA_dat()` and
   `create_INLA_dat_pair()` were simplified, and shared code was moved to helper

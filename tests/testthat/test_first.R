@@ -31,6 +31,23 @@ test_that("create_INLA_dat() prepares one row per arm", {
   expect_true(all(is.na(smoking$het[smoking$treatment == smoking$baseline])))
 })
 
+test_that("create_INLA_dat() rejects treatment codes that it cannot handle", {
+  recode <- function(f) {
+    dat <- Smokdat
+    dat[c("t1", "t2", "t3")] <- lapply(dat[c("t1", "t2", "t3")], f)
+    create_INLA_dat(dat, armVars = binary)
+  }
+  expect_error(recode(function(t) 10 * t), "10, 20, 30, 40")
+  expect_error(recode(function(t) ifelse(t > 2, t + 1, t)), "without gaps")
+  expect_error(recode(function(t) c("None", "Self", "Ind", "Group")[t]), "without gaps")
+
+  # first two arms of study 5 swapped
+  swapped <- Smokdat
+  swapped[5, c("t1", "r1", "n1", "t2", "r2", "n2")] <-
+    Smokdat[5, c("t2", "r2", "n2", "t1", "r1", "n1")]
+  expect_error(create_INLA_dat(swapped, armVars = binary), "rows: 5")
+})
+
 test_that("invalid arguments are rejected", {
   expect_error(create_INLA_dat(Smokdat, armVars = binary, nArmsVar = "arms"), "nArmsVar")
   skip_if_no_inla()

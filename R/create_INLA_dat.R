@@ -7,7 +7,8 @@
 #'
 #' The resulting data.frame can be used as data argument in \code{nma_inla}.
 #'
-#' @param dat Data in one-study-per-row format.
+#' @param dat Data in one-study-per-row format. Treatments must be coded 1, 2, ..., without
+#' gaps, and the treatment with the smallest code must be in the first arm of each study.
 #' @param armVars Vector of per-arm variables
 #'  The name of each component will be the column name in the resulting dataset.
 #' @param covariate Optional. Vector of study-specific covariate
@@ -54,9 +55,18 @@ create_INLA_dat <- function(dat = dat,
 
   # Basic parameters (treatment effects relative to treatment 1).
   # An arm with treatment j in a trial with baseline k has effect d1j - d1k.
-  # Treatments must be coded 1, 2, ..., with the smallest one in the first arm.
   labels <- sort(unique(datINLA$treatment))
   index <- seq_along(labels)
+  if (!all(labels == index)) {
+    stop("Treatments must be coded 1, 2, ..., without gaps! The codes in the data are: ",
+         paste(labels, collapse = ", "), call. = FALSE)
+  }
+  unordered <- unique(study[which(datINLA$treatment < datINLA$baseline)])
+  if (length(unordered) > 0) {
+    stop("The treatment with the smallest code must be in the first arm of each study! ",
+         "Please reorder the arms of the studies in these rows: ",
+         paste(unordered, collapse = ", "), call. = FALSE)
+  }
   for (k in index[-1]) {
     plus <- datINLA$treatment %in% k & datINLA$baseline %in% index[index < k]
     minus <- datINLA$baseline %in% k & datINLA$treatment %in% index[index > k]
