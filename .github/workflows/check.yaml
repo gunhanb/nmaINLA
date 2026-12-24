@@ -1,0 +1,62 @@
+# Monthly check that nmaINLA still works with current versions of R and INLA
+name: check
+
+on:
+  schedule:
+    - cron: "17 5 1 * *" # first day of the month, 05:17 UTC
+  push:
+    branches: [master, maintenance]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.os }}, INLA ${{ matrix.inla }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, inla: stable }
+          - { os: windows-latest, inla: stable }
+          # early warning: the next stable version of INLA
+          - { os: macos-latest, inla: testing }
+    env:
+      INLA_REPO: https://inla.r-inla-download.org/R/${{ matrix.inla }}
+      NOT_CRAN: "true" # otherwise the tests that fit models are skipped
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+
+      - name: Install packages
+        shell: Rscript {0}
+        run: |
+          options(timeout = 1800)
+          pkgs <- c("INLA", "knitr", "testthat", "rcmdcheck")
+          install.packages(pkgs, repos = c(getOption("repos"), INLA = Sys.getenv("INLA_REPO")))
+          for (p in pkgs) cat(p, as.character(packageVersion(p)), "\n")
+
+      - name: Check package
+        shell: Rscript {0}
+        run: |
+          rcmdcheck::rcmdcheck(
+            args = c("--no-manual", "--ignore-vignettes"),
+            build_args = "--no-build-vignettes",
+            error_on = "warning"
+          )
+
+      # The PDF is not built, so LaTeX is not needed
+      - name: Run vignette code
+        shell: Rscript {0}
+        run: |
+          install.packages(".", repos = NULL, type = "source")
+          code <- knitr::purl("vignettes/nmaINLA.Rnw", output = tempfile(), documentation = 0)
+          source(code, echo = TRUE)

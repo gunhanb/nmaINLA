@@ -4,6 +4,6 @@
 cran-comments.md
 README.md
 ^docs$
-^\.travis\.yml$
 ^doc$
 ^Meta$
+^\.github$
