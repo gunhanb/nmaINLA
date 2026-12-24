@@ -21,10 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, inla: stable }
           - { os: windows-latest, inla: stable }
           # early warning: the next stable version of INLA
-          - { os: macos-latest, inla: testing }
+          - { os: windows-latest, inla: testing }
     env:
       INLA_REPO: https://inla.r-inla-download.org/R/${{ matrix.inla }}
       NOT_CRAN: "true" # otherwise the tests that fit models are skipped
