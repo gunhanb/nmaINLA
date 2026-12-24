@@ -58,18 +58,8 @@ network meta-regression model, default \code{FALSE}.}
 \item{inla.strategy}{A string specfying the strategy to use for the approximations of INLA;
 one of 'gaussian', 'simplified.laplace' (default) or 'laplace', see \code{?INLA::control.inla}.}
 
-\item{improve.hyperpar.dz}{Step length in the standardized scale used in the construction of the grid, default 0.75,
-see \code{INLA::inla.hyperpar}. Not used if \code{mod = 'FE'}.}
-
-\item{correct}{Logical Add correction for the Laplace approximation, default \code{FALSE},
-see \code{INLA::inla.hyperpar}. Not used if \code{mod = 'FE'}.}
-
-\item{correct.factor}{Numerical Factor used in adjusting the correction factor if \code{correct=TRUE}, default 10,
-see \code{INLA::inla.hyperpar}. Not used if \code{mod = 'FE'}.}
-
-\item{improve.hyperpar}{Improve the estimates of the posterior marginals for the hyperparameters
- of the model using the grid integration strategy, default \code{TRUE}.
-see \code{INLA::inla.hyperpar}.}
+\item{improve.hyperpar, improve.hyperpar.dz, correct, correct.factor}{Ignored. Kept
+so that existing code still runs: current versions of INLA no longer use these settings.}
 }
 \value{
 \code{nma_inla} returns a \code{nma_inla} object.
@@ -96,6 +86,7 @@ The following likelihood types are supported
 
   Result: log hazard ratio
   }
+
 The following model types are supported
 \itemize{
   \item \code{FE}, ordinary fixed effect model, assuming homogeneity between trials

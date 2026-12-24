@@ -2,6 +2,7 @@
 % Please edit documentation in R/nmaINLA.R
 \docType{package}
 \name{nmaINLA}
+\alias{nmaINLA-package}
 \alias{nmaINLA}
 \title{nmaINLA: Network meta-analysis using INLA}
 \source{
@@ -60,6 +61,15 @@ Type vignette("nmaINLA") to how to use this package.
 The development version of nmaINLA is available on GitHub <https://github.com/gunhanb/nmaINLA>.
 }
 
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/gunhanb/nmaINLA}
+  \item Report bugs at \url{https://github.com/gunhanb/nmaINLA/issues}
+}
+
+}
 \author{
 Burak Kuersad Guenhan <burakgunhan@gmail.com>
 }
+\keyword{internal}

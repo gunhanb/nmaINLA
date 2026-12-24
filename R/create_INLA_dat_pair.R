@@ -22,48 +22,29 @@
 #' print(TBdatINLA)
 #' @export
 create_INLA_dat_pair <- function(ntrt, nctrl, ptrt, pctrl, cov = NULL) {
-    # Continuity correction incase of zero events
-    zerocell1 <- function(y) {
-        if (y["ptrt"] == 0) {
-            y["ptrt"] <- 0.5
-            y["ntrt"] <- y["ntrt"] + 1
-        }
-        return(y)
-    }
+  N <- length(ptrt)
 
-    zerocell2 <- function(y) {
-        if (y["pctrl"] == 0) {
-            y["pctrl"] <- 0.5
-            y["ntrt"] <- y["ntrt"] + 1
-        }
-        return(y)
-    }
+  # Dataset for summary-level meta-analysis: observed log odds ratios and precisions.
+  # Continuity correction in case of zero events; both corrections increase ntrt.
+  zero.trt <- ptrt == 0
+  zero.ctrl <- pctrl == 0
+  r1 <- ifelse(zero.trt, 0.5, ptrt)
+  r0 <- ifelse(zero.ctrl, 0.5, pctrl)
+  n1 <- ntrt + zero.trt + zero.ctrl
+  n0 <- nctrl
+  data.cont <- data.frame(cbind(d = 1,
+                                Y = log((r1 * (n0 - r0)) / ((n1 - r1) * r0)),
+                                prec = 1 / (1 / r1 + 1 / (n1 - r1) + 1 / r0 + 1 / (n0 - r0)),
+                                het = seq_len(N),
+                                cov = cov))
 
-    data <- NULL
-    data$ptrt <- ptrt
-    data$ntrt <- ntrt
-    data$pctrl <- pctrl
-    data$nctrl <- nctrl
-    data <- data.frame(data)
-    N <- nrow(data)
-    data.nozero <- t(apply(data, 1, zerocell1))
-    data.nozero <- t(apply(data.nozero, 1, zerocell2))
-    d <- rep(1, times = N)
-    Y <- apply(data.nozero, 1, function(x) log((x[1] * (x[4] - x[3]))/((x[2] - x[1]) * x[3])))  # observed log odds ratios
-    prec <- 1/apply(data.nozero, 1, function(x) 1/x[1] + 1/(x[2] - x[1]) + 1/x[3] + 1/(x[4] - x[3]))  # observed precisions
-    het <- 1:nrow(data.nozero)  # ID for random effects
-    # Dataset for summary-based meta-analysis
-    data.cont <- data.frame(cbind(d, Y, prec, het, cov))
-    Y <- as.vector(rbind(data$pctrl, data$ptrt))  # number of events
-    sampleSize <- as.vector(rbind(data$nctrl, data$ntrt))  # number of all patients
-    d <- rep(0:1, times = N)
-    het <- as.vector(rbind(rep(NA, times = N), 1:N))  # ID for random effects
-    if (!is.null(cov)) {
-        cov <- as.vector(rbind(NA, cov))
-    }
-    # Dataset for arm-levelmeta-analysis
-    data.arm <- data.frame(cbind(Y, sampleSize, d, het, cov))
-    data.arm$mu <- as.factor(as.numeric(gl(n = N, k = 2)))
-    datINLA <- list(data.cont = data.cont, data.arm = data.arm)
-    return(datINLA)
+  # Dataset for arm-level meta-analysis: control and treatment arm of each study
+  data.arm <- data.frame(cbind(Y = c(rbind(pctrl, ptrt)),
+                               sampleSize = c(rbind(nctrl, ntrt)),
+                               d = rep(0:1, times = N),
+                               het = c(rbind(NA, seq_len(N))),
+                               cov = if (!is.null(cov)) c(rbind(NA, cov))))
+  data.arm$mu <- as.factor(rep(seq_len(N), each = 2))
+
+  list(data.cont = data.cont, data.arm = data.arm)
 }

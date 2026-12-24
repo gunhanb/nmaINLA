@@ -1,15 +1,14 @@
-citHeader("To cite the nmaINLA package in publications use:")
-citEntry(entry = "Article",
-        author = personList(as.person("Burak Kuersad Guenhan"),
-        as.person("Tim Friede"), as.person("Leonhard Held")),
-        title = "A design-by-treatment interaction model for network meta-analysis and meta-regression with integrated nested Laplace approximations",
-        journal = "Research Synthesis Methods",
-        year = 2018,
-        pages = "179--194",
-        url = "https://doi.org/10.1002/jrsm.1285",
-        textVersion = paste("Guenhan BK, Friede T, Held L (2018)",
-        "A design-by-treatment interaction model for network meta-analysis and meta-regression with integrated nested Laplace approximations.",
-        " Res Syn Meth. 2018;9:179-194."))
-citFooter("As nmaINLA is continually evolving, you may want to cite its version number. Find it
-        with 'help(package=nmaINLA)'.")
-
+bibentry(
+  bibtype = "Article",
+  header = "To cite the nmaINLA package in publications use:",
+  title = "A design-by-treatment interaction model for network meta-analysis and meta-regression with integrated nested Laplace approximations",
+  author = c(person("Burak Kuersad", "Guenhan"),
+             person("Tim", "Friede"),
+             person("Leonhard", "Held")),
+  journal = "Research Synthesis Methods",
+  year = 2018,
+  volume = 9,
+  number = 2,
+  pages = "179--194",
+  doi = "10.1002/jrsm.1285"
+)

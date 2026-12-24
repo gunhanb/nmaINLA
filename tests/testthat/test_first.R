@@ -1,72 +1,98 @@
+# Reference values: nmaINLA 1.1.0 with INLA 26.8.22
 
-context("Checking meta-analysis example: TB dataset")
-
-test_that("results are correct for the data preparation (pairiwise meta-analysis) function.", {
+skip_if_no_inla <- function() {
   skip_on_cran()
-  ### load TB dataset
-  data(TBdat, package="nmaINLA")
-  ### Create the dataset suitable for INLA
-  TBdatINLA <- create_INLA_dat_pair(TBdat$TRT, TBdat$CON, TBdat$TRTTB, TBdat$CONTB)
-  ### compare with results
-  expect_equivalent(round(TBdatINLA$data.cont$Y[3], 3), -1.386)
-  expect_equivalent(TBdatINLA$data.arm$Y[3], 29)
+  skip_if_not_installed("INLA")
+  suppressPackageStartupMessages(require("INLA", quietly = TRUE))
+}
 
+# INLA is an approximation and changes slightly between versions
+expect_close <- function(object, expected, tolerance = 0.02) {
+  expect_lt(max(abs(unname(object) - expected)), tolerance)
+}
+
+binary <- c(treatment = "t", responders = "r", sampleSize = "n")
+smoking <- create_INLA_dat(Smokdat, armVars = binary)
+tb <- create_INLA_dat_pair(TBdat$TRT, TBdat$CON, TBdat$TRTTB, TBdat$CONTB,
+                           cov = TBdat$Latitude - mean(TBdat$Latitude))
+
+test_that("create_INLA_dat_pair() prepares both datasets", {
+  expect_equal(tb$data.cont$Y[3], -1.386, tolerance = 1e-3)
+  expect_equal(tb$data.arm$Y[3], 29)
+  expect_equal(nrow(tb$data.arm), 2 * nrow(TBdat))
 })
 
-## Fitting a pairwise random effects meta-analysis model
-test_that("results are correct for fitting (pairiwise meta-analysis) function.", {
-  skip_on_cran()
-  data(TBdat, package="nmaINLA")
-  ### Create the dataset suitable for INLA
-  TBdatINLA <- create_INLA_dat_pair(TBdat$TRT, TBdat$CON, TBdat$TRTTB, TBdat$CONTB)
-
-  if(requireNamespace('INLA', quietly = TRUE)){
-    require('INLA', quietly = TRUE)
-    fit.TB.RE.INLA <- meta_inla(TBdatINLA, type = 'RE',
-                                approach = 'arm-level',
-                                tau.prior = 'uniform', tau.par = c(0, 5))
-  }
-  ### compare with results
-  expect_equivalent(round(fit.TB.RE.INLA$nu[1], 2), -0.76)
-  expect_equivalent(round(fit.TB.RE.INLA$nu[2], 2), 0.21)
-
+test_that("create_INLA_dat() prepares one row per arm", {
+  expect_equal(nrow(smoking), sum(Smokdat$na))
+  expect_equal(smoking$responders[1:3], c(9, 23, 10))
+  expect_equal(smoking$baseline[47:50], c(3, 3, 3, 3))
+  # last trial compares treatments 3 and 4: effect d14 - d13
+  expect_equal(unlist(smoking[50, c("d12", "d13", "d14")]), c(d12 = 0, d13 = -1, d14 = 1))
+  expect_true(all(is.na(smoking$het[smoking$treatment == smoking$baseline])))
 })
 
-context("Checking a NMA example: Smoking dataset")
-
-
-### Create the dataset suitable for INLA
-test_that("results are correct for the data preparation (network meta-analysis) function.", {
-  skip_on_cran()
-  ### load TB dataset
-  data("Smokdat", package="nmaINLA")
-  SmokdatINLA <- create_INLA_dat(dat = Smokdat,
-                                 armVars = c('treatment' = 't', 'responders' = 'r',
-                                             'sampleSize' = 'n'),
-                                 nArmsVar = 'na')
-  ### compare with results
-  expect_equivalent(SmokdatINLA$responders[1:3], c(9, 23, 10))
-  expect_equivalent(SmokdatINLA$baseline[47:50], c(3, 3, 3, 3))
-
+test_that("invalid arguments are rejected", {
+  expect_error(create_INLA_dat(Smokdat, armVars = binary, nArmsVar = "arms"), "nArmsVar")
+  skip_if_no_inla()
+  expect_error(nma_inla(smoking), "likelihood")
+  expect_error(nma_inla(smoking, "binomial", type = "RE"), "type")
+  expect_error(meta_inla(tb, approach = "arm"), "approach")
 })
 
+test_that("network meta-analysis: smoking cessation data", {
+  skip_if_no_inla()
+  fe <- nma_inla(smoking, likelihood = "binomial", type = "FE")
+  expect_close(fe$d_params[, "mean"], c(0.228, 0.765, 0.841))
 
+  cons <- nma_inla(smoking, likelihood = "binomial", type = "consistency")
+  expect_close(cons$d_params[, "mean"], c(0.492, 0.840, 1.099))
+  expect_close(cons$hyperpar[1, ], c(0.838, 0.546, 0.814, 1.267))
+  expect_output(print(cons), "Heterogeneity stdev")
 
-test_that("results are correct for fitting (network meta-analysis) function.", {
-  skip_on_cran()
-  SmokdatINLA <- create_INLA_dat(dat = Smokdat,
-                                 armVars = c('treatment' = 't', 'responders' = 'r',
-                                             'sampleSize' = 'n'),
-                                 nArmsVar = 'na')
+  jackson <- nma_inla(smoking, likelihood = "binomial", type = "jackson",
+                      tau.prior = "half-normal", tau.par = c(0, 1),
+                      kappa.prior = "half-normal", kappa.par = c(0, 0.5))
+  expect_close(jackson$d_params[, "mean"], c(0.559, 0.901, 1.177))
+  expect_close(jackson$hyperpar[, "mean"], c(0.812, 0.377))
+  expect_output(print(jackson), "Inconsistency stdev")
+})
 
-  ## Fitting a pairwise random effects meta-analysis model
-  if(requireNamespace('INLA', quietly = TRUE)){
-    require('INLA', quietly = TRUE)
-    fit.Smok.cons.INLA <- nma_inla(SmokdatINLA, likelihood = 'binomial', type = 'consistency',
-                                   tau.prior = 'uniform', tau.par = c(0, 5))
-  }
-  ### compare with results
-  expect_equivalent(round(fit.Smok.cons.INLA$d_params[, 1], 2), c(0.49, 0.84, 1.10))
-  expect_equivalent(round(fit.Smok.cons.INLA$hyperpar[1], 2), 0.84)
+test_that("network meta-analysis: continuous and rate data", {
+  skip_if_no_inla()
+  diabetes <- create_INLA_dat(Diabetesdat,
+                              armVars = c(treatment = "t", mean = "y", std.err = "se"))
+  fit <- nma_inla(diabetes, likelihood = "normal")
+  expect_close(fit$d_params[1:3, "mean"], c(-1.125, -1.233, -1.128))
+  expect_close(fit$hyperpar[1, "mean"], 0.345)
 
+  fat <- create_INLA_dat(Dietaryfatdat,
+                         armVars = c(treatment = "t", responders = "r", exposure = "E"))
+  fit <- nma_inla(fat, likelihood = "poisson")
+  expect_close(fit$d_params[, "mean"], -0.015)
+  expect_close(fit$hyperpar[1, "mean"], 0.132)
+})
+
+test_that("network meta-regression: stroke data", {
+  skip_if_no_inla()
+  stroke <- Strokedat[-13, ]
+  stroke$age <- stroke$age - mean(stroke$age)
+  stroke <- create_INLA_dat(stroke, armVars = binary, covariate = "age")
+  fit <- nma_inla(stroke, likelihood = "binomial", mreg = TRUE)
+  expect_equal(rownames(fit$cov), "cov")
+  expect_equal(nrow(fit$d_params), 14)
+  expect_output(print(fit), "Covariate")
+})
+
+test_that("pairwise meta-analysis: TB data", {
+  skip_if_no_inla()
+  expect_close(meta_inla(tb)$nu[1:2], c(-0.477, 0.041))
+
+  re <- meta_inla(tb, type = "RE")
+  expect_close(re$nu[1:2], c(-0.761, 0.215))
+  expect_close(re$tau[1, ], c(0.679, 0.197, 0.389, 0.646, 1.161))
+
+  mreg <- meta_inla(tb, type = "RE", approach = "summary-level", mreg = TRUE)
+  expect_close(mreg$nu[1:2], c(-0.759, 0.131))
+  expect_close(mreg$cov[1], -0.031, tolerance = 0.002)
+  expect_output(print(mreg), "Meta regression")
 })

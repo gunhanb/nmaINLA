@@ -47,6 +47,6 @@
 #' synthesis for Decision Making 3: Heterogeneity--Subgroups, Meta-Regression, Bias,
 #' and Bias-Adjustment. Medical Decision Making 33 618--640.
 #' @author Burak Kuersad Guenhan <burakgunhan@gmail.com>
-#' @docType package
+#' @keywords internal
 #' @name nmaINLA
-NULL
+"_PACKAGE"

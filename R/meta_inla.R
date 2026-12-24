@@ -28,13 +28,9 @@
 #' @param verbose Logical indicating whether the program should run in a verbose model, default \code{FALSE}.
 #' @param inla.strategy A string specfying the strategy to use for the approximations of INLA;
 #' one of 'gaussian', 'simplified.laplace' (default) or 'laplace', see \code{?INLA::control.inla}.
-#' @param improve.hyperpar.dz Step length in the standardized scale used in the construction of the grid, default 0.75,
-#' see \code{INLA::inla.hyperpar}.
-#' @param correct Logical Add correction for the Laplace approximation, default \code{FALSE},
-#' see \code{INLA::inla.hyperpar}.
-#' @param correct.factor Numerical Factor used in adjusting the correction factor if \code{correct=TRUE}, default 10,
-#' see \code{INLA::inla.hyperpar}.
-#' @return \code{meta_inla} returns a \code{meta_inla} object with components:
+#' @param improve.hyperpar.dz,correct,correct.factor Ignored. Kept
+#' so that existing code still runs: current versions of INLA no longer use these settings.
+#' @return \code{meta_inla} returns a \code{meta_inla} object.
 #'
 #' @examples
 #' data('TBdat')
@@ -52,110 +48,60 @@
 #'
 #' @export
 meta_inla <- function(datINLA, fixed.par = c(0, 1000),
-                        tau.prior = "uniform",
-                        tau.par = c(0, 5),
-                        type = "FE",
-                        approach = "arm-level",
-                        mreg = FALSE, verbose = FALSE, inla.strategy = "simplified.laplace", improve.hyperpar.dz = 0.75,
-                        correct = FALSE, correct.factor = 10)
+                      tau.prior = "uniform",
+                      tau.par = c(0, 5),
+                      type = "FE",
+                      approach = "arm-level",
+                      mreg = FALSE, verbose = FALSE, inla.strategy = "simplified.laplace",
+                      improve.hyperpar.dz = 0.75,
+                      correct = FALSE, correct.factor = 10) {
+  check_inla()
+  if (!is.data.frame(datINLA$data.arm)) {
+    stop("Data MUST be a data frame!")
+  }
+  check_choice(type, c("FE", "RE"), "type")
+  check_choice(approach, c("summary-level", "arm-level"), "approach")
+  check_choice(tau.prior, c("uniform", "half-normal"), "tau.prior")
+  if (mreg && is.null(datINLA$data.cont$cov)) {
+    stop("Function argument \"cov\" must not be equal to \"NULL\"!")
+  }
+  arm.level <- approach == "arm-level"
 
-
-{
-  if (requireNamespace("INLA", quietly = TRUE)) {
-    if (!(sum(search() == "package:INLA")) == 1) {
-      stop("INLA need to be loaded! \n
-           Please use the following command to load INLA,\n
-           library(INLA) \n")
-    }
-    ################ check data
-    if (!is.data.frame(datINLA$data.arm)) {
-      stop("Data MUST be a data frame!!!")
-    }
-
-  if(type %in% c("FE", "RE") == FALSE){
-    stop("Function argument \"type\" must be equal to \"FE\" or \"RE\"!")
+  # Model formula. INLA finds het.prior in the environment of this function.
+  # The second value of tau.par is passed to INLA as a precision.
+  if (type == "RE") {
+    het.prior <- if (tau.prior == "uniform") uniform_sd_prior(tau.par) else
+      halfnormal_sd_prior(tau.par[1], tau.par[2])
   }
-  if(approach %in% c("summary-level", "arm-level") == FALSE){
-    stop("Function argument \"approach\" must be equal to \"summary-level\" or \"arm-level\"!")
-  }
-  if(mreg == TRUE && is.null(datINLA$data.cont$cov)){
-    stop("Function argument \"cov\" must not be equal to \"NULL\" !")
+  inla.form <- stats::reformulate(
+    c("-1", "d", if (mreg) "cov", if (arm.level) "mu",
+      if (type == "RE") "f(het, model = \"iid\", hyper = list(theta = het.prior))"),
+    response = "Y")
+
+  if (arm.level) {
+    fit.inla <- run_inla(inla.form, datINLA$data.arm, "binomial",
+                         fixed.par, inla.strategy, verbose,
+                         Ntrials = datINLA$data.arm$sampleSize)
+  } else {
+    fit.inla <- run_inla(inla.form, datINLA$data.cont, "normal",
+                         fixed.par, inla.strategy, verbose,
+                         scale = datINLA$data.cont$prec, control.family = known_variance())
   }
 
-  inla.form <- "Y ~ -1 + d"
-  if(mreg == TRUE){
-    inla.form <- paste(inla.form, " + cov", sep = "")
+  fit.inla$nu <- as.matrix(fit.inla$summary.fixed[1, 1:5])
+  if (mreg) {
+    fit.inla$cov <- as.numeric(fit.inla$summary.fixed[2, 1:5])
   }
-  if(approach == "arm-level"){
-    inla.form <- paste(inla.form, " + mu ", sep = "")
+  fit.inla$tau <- NA
+  if (type == "RE") {
+    tau <- summary_sd(fit.inla, "het")
+    marginal <- INLA::inla.tmarginal(function(x) 1 / sqrt(x),
+                                     fit.inla$marginals.hyperpar[["Precision for het"]])
+    tau.sd <- sqrt(INLA::inla.emarginal(function(x) x^2, marginal) -
+                     INLA::inla.emarginal(function(x) x, marginal)^2)
+    fit.inla$tau <- rbind(tau = c(tau[1], sd = tau.sd, tau[-1]))
   }
-  if(tau.prior == "half-normal") {
-    prior.expr <- " + f(het, model=\"iid\", prior = \"logtnormal\", param = tau.par"
-  }
-  if(tau.prior == "uniform") {
-    # Function for Uniform distribution:
-    hyperunif.function <- function(x) {
-      ifelse(exp(x)^-0.5 < tau.par[2] & exp(x)^-0.5 > tau.par[1], logdens <- log(1/(tau.par[2] - tau.par[1])), logdens <- log(9.98012604599318e-322))
-      logdenst <- logdens + log(0.5 * exp(-x/2))
-      return(logdenst)
-    }
-    # Set up grid to evaluate the uniform prior:
-    lprec <- seq(from = -40, to = 40, len = 20000)  ## CHANGE this LINE if INLA crashes!
-    # (extend grid by changing (from= , to=))
-    # Create table with prior values and lprec:
-    unif.prior.table <- paste(c("table:", cbind(lprec, sapply(lprec, FUN = hyperunif.function))), sep = "", collapse = " ")
-    prior.expr <- " + f(het, model=\"iid\", hyper = list(theta = list(prior = unif.prior.table))"
-}
-  if(type == "RE"){
-    inla.form <- paste(inla.form, prior.expr , ")", sep = "")
-  }
-  if(approach == "summary-level"){
-    prec = datINLA$data.cont$prec
-    fit.inla <- INLA::inla(stats::as.formula(inla.form), data = datINLA$data.cont, family = "normal",
-                           control.fixed = list(expand.factor.strategy = "inla", mean = fixed.par[1],
-                                                prec = 1/fixed.par[2]), scale = prec,
-                           control.family = list(hyper = list(prec = list( fixed = TRUE, initial = 0))),
-                           control.compute = list(dic = TRUE, waic = TRUE, cpo = TRUE, mlik = TRUE, config = TRUE),
-                           control.inla = list(strategy = inla.strategy))
-    if (!fit.inla$ok) {
-      stop("Something wrong while running model with data! Please set verbose = TRUE to check!!!!")
-    }
-    # improve the estimates for hyperparameters
-    fit.inla <- INLA::inla.hyperpar(fit.inla, dz = improve.hyperpar.dz)
-  }
-  if(approach == "arm-level"){
-    Ntrials = datINLA$data.arm$sampleSize
-    fit.inla <- INLA::inla(stats::as.formula(inla.form), data = datINLA$data.arm, family = "binomial",
-                           control.fixed = list(expand.factor.strategy = "inla", mean = fixed.par[1],
-                                                prec = 1/fixed.par[2]), Ntrials = Ntrials,
-                           control.compute = list(dic = TRUE, waic = TRUE, cpo = TRUE, mlik = TRUE, config = TRUE),
-                           control.inla = list(strategy = inla.strategy))
-    if (!fit.inla$ok) {
-      stop("Something wrong while running model with data! Please set verbose = TRUE to check!!!!")
-    }
-    # improve the estimates for hyperparameters
-    fit.inla <- INLA::inla.hyperpar(fit.inla, dz = improve.hyperpar.dz)
-  }
-  nu         <- as.matrix(fit.inla$summary.fixed[1, c(1, 2, 3, 4, 5)])
-  if(type == "RE"){
-    tau.mean <- INLA::inla.emarginal(function(x) 1/sqrt(x), fit.inla$marginals.hyperpar[["Precision for het"]])
-    tau <- INLA::inla.tmarginal(function(x) 1/sqrt(x), fit.inla$marginals.hyperpar[["Precision for het"]])
-    tau.stdev = sqrt(INLA::inla.emarginal(function(x) x^2, tau) - INLA::inla.emarginal(function(x) x^1, tau)^2)
-    tau.quant <- as.numeric(rev(sqrt((1/summary(fit.inla)$hyperpar[1, c(3, 4, 5)]))))
-    tab <- matrix(NA, 1, 5)
-    tab[1, ] <- c(tau.mean, tau.stdev, tau.quant[1], tau.quant[2], tau.quant[3])
-    colnames(tab) <- c("mean", "sd", "0.025quant", "0.5quant", "0.975quant")
-    rownames(tab) <- "tau"
-  } else tab <- NA
 
-  if(mreg == TRUE){
-    cov <- as.numeric(fit.inla$summary.fixed[2, c(1, 2, 3, 4, 5)])
-  }
-  fit.inla$nu <- nu
-  if (mreg == TRUE) {
-    fit.inla$cov <- cov
-  }
-  fit.inla$tau <- tab
   fit.inla$fixed.par <- fixed.par
   fit.inla$tau.prior <- tau.prior
   fit.inla$tau.par <- tau.par
@@ -165,15 +111,7 @@ meta_inla <- function(datINLA, fixed.par = c(0, 1000),
   fit.inla$inla.strategy <- inla.strategy
 
   class(fit.inla) <- "meta_inla"
-  return(fit.inla)
-
-  } else {
-    stop("INLA need to be installed and loaded!\n
-Please use the following command to install and load INLA,\n
-install.packages(\"INLA\", repos=\"http://www.math.ntnu.no/inla/R/testing\") \n
-library(INLA) \n")
-  }
-
+  fit.inla
 }
 
 #' @export
