@@ -44,7 +44,8 @@ test_that("network meta-analysis: smoking cessation data", {
   fe <- nma_inla(smoking, likelihood = "binomial", type = "FE")
   expect_close(fe$d_params[, "mean"], c(0.228, 0.765, 0.841))
 
-  cons <- nma_inla(smoking, likelihood = "binomial", type = "consistency")
+  expect_warning(cons <- nma_inla(smoking, likelihood = "binomial", type = "consistency"),
+                 "uniform prior")
   expect_close(cons$d_params[, "mean"], c(0.492, 0.840, 1.099))
   expect_close(cons$hyperpar[1, ], c(0.838, 0.546, 0.814, 1.267))
   expect_output(print(cons), "Heterogeneity stdev")
@@ -61,13 +62,13 @@ test_that("network meta-analysis: continuous and rate data", {
   skip_if_no_inla()
   diabetes <- create_INLA_dat(Diabetesdat,
                               armVars = c(treatment = "t", mean = "y", std.err = "se"))
-  fit <- nma_inla(diabetes, likelihood = "normal")
+  fit <- suppressWarnings(nma_inla(diabetes, likelihood = "normal"))
   expect_close(fit$d_params[1:3, "mean"], c(-1.125, -1.233, -1.128))
   expect_close(fit$hyperpar[1, "mean"], 0.345)
 
   fat <- create_INLA_dat(Dietaryfatdat,
                          armVars = c(treatment = "t", responders = "r", exposure = "E"))
-  fit <- nma_inla(fat, likelihood = "poisson")
+  fit <- suppressWarnings(nma_inla(fat, likelihood = "poisson"))
   expect_close(fit$d_params[, "mean"], -0.015)
   expect_close(fit$hyperpar[1, "mean"], 0.132)
 })
@@ -77,7 +78,7 @@ test_that("network meta-regression: stroke data", {
   stroke <- Strokedat[-13, ]
   stroke$age <- stroke$age - mean(stroke$age)
   stroke <- create_INLA_dat(stroke, armVars = binary, covariate = "age")
-  fit <- nma_inla(stroke, likelihood = "binomial", mreg = TRUE)
+  fit <- suppressWarnings(nma_inla(stroke, likelihood = "binomial", mreg = TRUE))
   expect_equal(rownames(fit$cov), "cov")
   expect_equal(nrow(fit$d_params), 14)
   expect_output(print(fit), "Covariate")
@@ -87,12 +88,28 @@ test_that("pairwise meta-analysis: TB data", {
   skip_if_no_inla()
   expect_close(meta_inla(tb)$nu[1:2], c(-0.477, 0.041))
 
-  re <- meta_inla(tb, type = "RE")
+  expect_warning(re <- meta_inla(tb, type = "RE"), "uniform prior")
   expect_close(re$nu[1:2], c(-0.761, 0.215))
   expect_close(re$tau[1, ], c(0.679, 0.197, 0.389, 0.646, 1.161))
 
-  mreg <- meta_inla(tb, type = "RE", approach = "summary-level", mreg = TRUE)
+  mreg <- suppressWarnings(meta_inla(tb, type = "RE", approach = "summary-level", mreg = TRUE))
   expect_close(mreg$nu[1:2], c(-0.759, 0.131))
   expect_close(mreg$cov[1], -0.031, tolerance = 0.002)
   expect_output(print(mreg), "Meta regression")
+})
+
+test_that("PC prior", {
+  skip_if_no_inla()
+  # Reference medians: marginal likelihood of INLA on a grid of fixed tau and
+  # kappa, multiplied by the prior and integrated numerically
+  expect_silent(fit <- nma_inla(smoking, likelihood = "binomial", type = "jackson",
+                                tau.prior = "pc", tau.par = c(1, 0.1),
+                                kappa.prior = "pc", kappa.par = c(1, 0.1)))
+  expect_close(fit$hyperpar[, "0.5quant"], c(0.76, 0.19), tolerance = 0.03)
+
+  re <- meta_inla(tb, type = "RE", tau.prior = "pc", tau.par = c(1, 0.1))
+  expect_close(re$tau[1, "0.5quant"], 0.584)
+
+  expect_error(nma_inla(smoking, "binomial", tau.prior = "pc"), "tau.par")
+  expect_error(meta_inla(tb, type = "RE", tau.prior = "pc", tau.par = c(1, 2)), "tau.par")
 })

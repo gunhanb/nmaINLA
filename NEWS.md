@@ -1,6 +1,12 @@
 # nmaINLA (development version)
 
-* No change to the interface or to the results: existing code runs as before.
+* `nma_inla()` and `meta_inla()` have a new option for the priors of the
+  heterogeneity and inconsistency standard deviations: the penalised complexity
+  (PC) prior, e.g. `tau.prior = "pc", tau.par = c(1, 0.1)` for P(tau > 1) = 0.1.
+  The developers of INLA recommend it instead of a bounded uniform prior.
+* The uniform prior now gives a warning, because it can lead to wrong estimates
+  with current versions of INLA. It is still the default.
+* Existing code runs as before and gives the same results.
 * The internals of `nma_inla()`, `meta_inla()`, `create_INLA_dat()` and
   `create_INLA_dat_pair()` were simplified, and shared code was moved to helper
   functions.

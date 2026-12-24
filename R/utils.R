@@ -43,6 +43,24 @@ halfnormal_sd_prior <- function(mean, prec) {
   list(prior = "logtnormal", param = c(mean, prec))
 }
 
+# Penalised complexity (PC) prior for a standard deviation: P(sd > par[1]) = par[2].
+# This is the prior that the developers of INLA recommend.
+pc_sd_prior <- function(par, arg) {
+  if (length(par) != 2 || par[1] <= 0 || par[2] <= 0 || par[2] >= 1) {
+    stop("For the PC prior, \"", arg, "\" must be c(u, alpha) with u > 0 and ",
+         "0 < alpha < 1, meaning P(standard deviation > u) = alpha!", call. = FALSE)
+  }
+  list(prior = "pc.prec", param = par)
+}
+
+# INLA's default (compact) mode can be inaccurate with a bounded uniform prior.
+warn_uniform <- function() {
+  warning("The uniform prior can give wrong estimates of the heterogeneity and ",
+          "inconsistency standard deviations with current versions of INLA. ",
+          "The developers of INLA recommend the PC prior instead, ",
+          "e.g. tau.prior = \"pc\", tau.par = c(1, 0.1).", call. = FALSE)
+}
+
 # Call INLA with the settings shared by all models.
 #   response: name of the response column in `data`
 #   ...     : likelihood-specific arguments (Ntrials, E, scale, control.family)

@@ -31,7 +31,8 @@ nma_inla(
 density for basic parameters, first value is parameter for mean, second is for variance.}
 
 \item{tau.prior}{A string specifying the prior density for the heterogeneity standard deviation,
-options are 'uniform' for uniform prior and 'half-normal' for half-normal prior.}
+options are 'uniform' for uniform prior, 'half-normal' for half-normal prior and 'pc' for
+penalised complexity (PC) prior. See the section on priors.}
 
 \item{tau.par}{A numerical vector specifying the parameter of the prior
 density for heterogenety stdev.
@@ -40,10 +41,12 @@ density for heterogenety stdev.
   bound when \code{var.prior = 'uniform'}.
   \item \code{var.par = c(m, v)}: \code{m} is mean and \code{v} is variance
   when \code{var.prior = 'half-normal'}.
+  \item \code{var.par = c(u, alpha)}: the probability that the standard deviation is
+  larger than \code{u} is \code{alpha}, when \code{var.prior = 'pc'}, e.g. \code{c(1, 0.1)}.
 }}
 
 \item{kappa.prior}{A string specifying the prior density for the inconsistency standard deviation,
-options are 'uniform' for uniform prior and 'half-normal' for half-normal prior.}
+options are 'uniform', 'half-normal' and 'pc' as for \code{tau.prior}.}
 
 \item{kappa.par}{A numerical vector specifying the parameter of the prior.
 density for inconsistency stdev. The definition of the priors is the same as for \code{tau.par}.}
@@ -97,6 +100,16 @@ The following model types are supported
   inconsistency parameters. (Jackson et al., 2014)
   }
 }
+\section{Priors for the standard deviations}{
+
+The developers of INLA advise against bounded uniform priors and recommend the PC prior
+(Simpson et al., 2017). With current versions of INLA, the uniform prior can give wrong
+estimates, in particular of the inconsistency standard deviation, so a warning is given.
+The uniform prior is still the default, so that existing code runs as before. There is
+often little information about the inconsistency standard deviation in the data. Its
+estimate then depends strongly on the prior, and a sensitivity analysis is advisable.
+}
+
 \examples{
 SmokdatINLA <- create_INLA_dat(dat = Smokdat, armVars = c('treatment' = 't', 'responders' = 'r'
 ,'sampleSize' = 'n'), nArmsVar = 'na')
@@ -109,4 +122,9 @@ tau.prior = 'uniform', tau.par = c(0, 5))
 }
 }
 
+}
+\references{
+Simpson D, Rue H, Riebler A, Martins TG, Sorbye SH. Penalising model component
+complexity: a principled, practical approach to constructing priors. \emph{Statistical
+Science}. 2017;32(1):1-28. \doi{10.1214/16-STS576}
 }

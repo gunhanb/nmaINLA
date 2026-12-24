@@ -26,7 +26,9 @@ meta_inla(
 density for mean treatment effect, first value is parameter for mean, second is for variance.}
 
 \item{tau.prior}{A string specifying the prior density for the heterogeneity standard deviation,
-options are 'uniform' for uniform prior and 'half-normal' for half-normal prior.}
+options are 'uniform' for uniform prior, 'half-normal' for half-normal prior and 'pc' for
+penalised complexity (PC) prior. The developers of INLA recommend the PC prior, see
+\code{\link{nma_inla}}. The uniform prior gives a warning.}
 
 \item{tau.par}{A numerical vector specifying the parameter of the prior
 density for heterogenety stdev.
@@ -35,6 +37,8 @@ density for heterogenety stdev.
   bound when \code{var.prior = 'uniform'}
   \item \code{var.par = c(m, v)}: \code{m} is mean and \code{v} is variance
   when \code{var.prior = 'uniform'}
+  \item \code{var.par = c(u, alpha)}: the probability that the standard deviation is
+  larger than \code{u} is \code{alpha}, when \code{var.prior = 'pc'}, e.g. \code{c(1, 0.1)}
 }}
 
 \item{type}{A string indicating the type of the model, options are "FE", "RE".}

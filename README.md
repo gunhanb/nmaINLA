@@ -50,9 +50,9 @@ SmokdatINLA <- create_INLA_dat(dat = Smokdat,
 # Network plot
 plot_nma(s.id = study, t.id = treatment, data = SmokdatINLA)
 
-# Consistency model
+# Consistency model with a PC prior for the heterogeneity stdev: P(tau > 1) = 0.1
 fit <- nma_inla(SmokdatINLA, likelihood = "binomial", type = "consistency",
-                tau.prior = "uniform", tau.par = c(0, 5))
+                tau.prior = "pc", tau.par = c(1, 0.1))
 print(fit)
 ```
 
@@ -60,12 +60,12 @@ print(fit)
 Network meta-analysis using INLA
 Relative treatment effects
      mean    sd 0.025quant 0.5quant 0.975quant
-d12 0.492 0.398     -0.280    0.486      1.298
-d13 0.840 0.236      0.393    0.833      1.329
-d14 1.099 0.433      0.271    1.089      1.986
+d12 0.480 0.371     -0.241    0.475      1.228
+d13 0.825 0.220      0.407    0.819      1.277
+d14 1.075 0.405      0.298    1.067      1.901
 Heterogeneity stdev
       mean 0.025quant   0.5quant 0.975quant 
-     0.838      0.546      0.814      1.267 
+     0.770      0.515      0.752      1.131 
 ```
 
 The relative treatment effects are log odds ratios compared to treatment 1. The last digits can differ slightly between versions of INLA.

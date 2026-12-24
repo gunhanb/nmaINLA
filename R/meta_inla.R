@@ -12,7 +12,9 @@
 #' @param fixed.par A numerical vector specifying the parameter of the normal prior
 #' density for mean treatment effect, first value is parameter for mean, second is for variance.
 #' @param tau.prior A string specifying the prior density for the heterogeneity standard deviation,
-#' options are 'uniform' for uniform prior and 'half-normal' for half-normal prior.
+#' options are 'uniform' for uniform prior, 'half-normal' for half-normal prior and 'pc' for
+#' penalised complexity (PC) prior. The developers of INLA recommend the PC prior, see
+#' \code{\link{nma_inla}}. The uniform prior gives a warning.
 #' @param tau.par A numerical vector specifying the parameter of the prior
 #' density for heterogenety stdev.
 #' \itemize{
@@ -20,6 +22,8 @@
 #'   bound when \code{var.prior = 'uniform'}
 #'   \item \code{var.par = c(m, v)}: \code{m} is mean and \code{v} is variance
 #'   when \code{var.prior = 'uniform'}
+#'   \item \code{var.par = c(u, alpha)}: the probability that the standard deviation is
+#'   larger than \code{u} is \code{alpha}, when \code{var.prior = 'pc'}, e.g. \code{c(1, 0.1)}
 #' }
 #' @param mreg Logical indicating whether covariate(s) should be incorporated to fit a
 #' meta-regression model, default \code{FALSE}
@@ -61,7 +65,7 @@ meta_inla <- function(datINLA, fixed.par = c(0, 1000),
   }
   check_choice(type, c("FE", "RE"), "type")
   check_choice(approach, c("summary-level", "arm-level"), "approach")
-  check_choice(tau.prior, c("uniform", "half-normal"), "tau.prior")
+  check_choice(tau.prior, c("uniform", "half-normal", "pc"), "tau.prior")
   if (mreg && is.null(datINLA$data.cont$cov)) {
     stop("Function argument \"cov\" must not be equal to \"NULL\"!")
   }
@@ -70,8 +74,11 @@ meta_inla <- function(datINLA, fixed.par = c(0, 1000),
   # Model formula. INLA finds het.prior in the environment of this function.
   # The second value of tau.par is passed to INLA as a precision.
   if (type == "RE") {
-    het.prior <- if (tau.prior == "uniform") uniform_sd_prior(tau.par) else
-      halfnormal_sd_prior(tau.par[1], tau.par[2])
+    if (tau.prior == "uniform") warn_uniform()
+    het.prior <- switch(tau.prior,
+                        "uniform" = uniform_sd_prior(tau.par),
+                        "half-normal" = halfnormal_sd_prior(tau.par[1], tau.par[2]),
+                        "pc" = pc_sd_prior(tau.par, "tau.par"))
   }
   inla.form <- stats::reformulate(
     c("-1", "d", if (mreg) "cov", if (arm.level) "mu",
