@@ -3,7 +3,6 @@
 ^data-raw$
 cran-comments.md
 README.md
-^docs$
 ^doc$
 ^Meta$
 ^\.github$
